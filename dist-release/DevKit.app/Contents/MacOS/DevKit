@@ -1,0 +1,29 @@
+#!/bin/bash
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/Resources/devkit"
+PORT="${DEVKIT_PORT:-8787}"
+URL="http://127.0.0.1:${PORT}/"
+
+cleanup() {
+  if [ -n "${SERVER_PID:-}" ]; then
+    kill "$SERVER_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+"$BIN" --web --port "$PORT" </dev/null &
+SERVER_PID=$!
+
+for _ in $(seq 1 60); do
+  if /usr/bin/curl -fsS -o /dev/null "$URL" 2>/dev/null; then
+    /usr/bin/open "$URL"
+    break
+  fi
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    break
+  fi
+  /bin/sleep 0.2
+done
+
+wait "$SERVER_PID"

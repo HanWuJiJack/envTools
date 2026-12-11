@@ -1,0 +1,15 @@
+[package]
+name = "devkit"
+version = "0.2.0"
+edition = "2024"
+description = "一键安装 macOS / Windows 开发语言环境（Go、Java、Node.js、Rust）"
+authors = ["devkit"]
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+clap = { version = "4", features = ["derive"] }
+colored = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
