@@ -799,6 +799,16 @@ fn version_manager_info(id: &str) -> Option<(&'static str, &'static str)> {
     }
 }
 
+/// 版本工具是否在当前平台可用。nvm/gvm/sdkman/pyenv 是 Unix shell 脚本，
+/// Windows 原生不支持，它们的卸载命令也是 bash 语法，绝不能在 PowerShell 下执行。
+fn version_manager_supported(id: &str) -> bool {
+    if cfg!(target_os = "windows") {
+        matches!(id, "fnm" | "g" | "jabba" | "uv" | "rustup")
+    } else {
+        true
+    }
+}
+
 /// 只接受包管理器 / 版本工具会用到的安全标识，杜绝命令注入。
 fn safe_token(value: &str) -> bool {
     !value.is_empty()
@@ -825,7 +835,10 @@ fn brew_package_command(id: &str) -> Option<String> {
 fn version_uninstall_command(target: &VersionTarget) -> Option<String> {
     let manager = target.manager.trim();
     let version = target.version.trim();
-    if version_manager_info(manager).is_none() || !safe_token(version) {
+    if version_manager_info(manager).is_none()
+        || !version_manager_supported(manager)
+        || !safe_token(version)
+    {
         return None;
     }
     let command = match manager {
@@ -887,20 +900,41 @@ fn home_path(relative: &str) -> Option<PathBuf> {
     utils::home_dir().ok().map(|home| home.join(relative))
 }
 
-/// 目录占用：优先用 `du -sk`（比逐层 stat 快得多），失败按 0 处理。
+/// 目录占用：Unix 下用 `du -sk`（比逐层 stat 快得多）；
+/// Windows 无 `du`，改为递归累加文件大小。任何失败按 0 处理，不影响其余项。
 fn dir_size(path: &Path) -> u64 {
-    let Ok(output) = Command::new("du").arg("-sk").arg(path).output() else {
+    #[cfg(not(windows))]
+    {
+        if let Ok(output) = Command::new("du").arg("-sk").arg(path).output()
+            && output.status.success()
+        {
+            return String::from_utf8_lossy(&output.stdout)
+                .split_whitespace()
+                .next()
+                .and_then(|value| value.parse::<u64>().ok())
+                .unwrap_or(0)
+                * 1024;
+        }
+    }
+    dir_size_recursive(path)
+}
+
+/// 跨平台递归统计目录体积（Windows 兜底，也是 Unix 下 du 失败时的兜底）。
+fn dir_size_recursive(path: &Path) -> u64 {
+    let Ok(meta) = fs::metadata(path) else {
         return 0;
     };
-    if !output.status.success() {
-        return 0;
+    if meta.is_file() {
+        return meta.len();
     }
-    String::from_utf8_lossy(&output.stdout)
-        .split_whitespace()
-        .next()
-        .and_then(|value| value.parse::<u64>().ok())
-        .unwrap_or(0)
-        * 1024
+    let mut total = 0u64;
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    for entry in entries.flatten() {
+        total += dir_size_recursive(&entry.path());
+    }
+    total
 }
 
 /// 并行统计一批路径的体积，避免几十个目录串行卡住扫描。
@@ -2031,9 +2065,8 @@ pub fn uninstall(request: &UninstallRequest) -> Result<()> {
             }
             GO_G => {
                 utils::step("卸载 voidint/g");
-                if utils::command_exists("g") {
-                    utils::run_command_soft("g", &["self", "uninstall"]);
-                }
+                // 绝不调用 `g self uninstall`：它会打印 `(Y/n)` 并等待 stdin，
+                // 在后台服务 / 桌面应用里会挂起。直接删除已知目录即可。
                 if let Ok(home) = utils::home_dir() {
                     remove_path(&home.join(".g"), true)?;
                 }
