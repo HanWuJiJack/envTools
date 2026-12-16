@@ -21,9 +21,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// GitHub 加速代理，顺序尝试；首个成功即返回。
 const GH_PROXIES: [&str; 3] = [
-    "https://ghfast.top/",
     "https://gh-proxy.com/",
     "https://ghproxy.net/",
+    "https://ghfast.top/",
 ];
 
 /// uv 的 CPython 解释器镜像（python-build-standalone release）。
@@ -388,7 +388,7 @@ pub fn status_info() -> StatusInfo {
             MethodOption {
                 id: InstallMethod::Proxy.id(),
                 label: "国内代理加速（推荐）",
-                description: "官方脚本 + ghfast.top / gh-proxy.com / ghproxy.net 多代理依次尝试",
+                description: "官方脚本 + gh-proxy.com / ghproxy.net / ghfast.top 多代理依次尝试",
                 recommended: true,
             },
             MethodOption {
@@ -1855,7 +1855,7 @@ mod tests {
     fn proxy_urls_domestic_puts_proxies_first() {
         let urls = proxy_urls("https://example.com/file", false);
         assert_eq!(urls.len(), 4);
-        assert!(urls[0].starts_with("https://ghfast.top/"));
+        assert!(urls[0].starts_with("https://gh-proxy.com/"));
         assert_eq!(urls[3], "https://example.com/file");
     }
 

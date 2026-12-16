@@ -20,10 +20,12 @@ const GVM_INSTALLER: &str =
     "https://raw.githubusercontent.com/moovweb/gvm/master/binscripts/gvm-installer";
 
 /// GitHub 加速代理，顺序尝试；首个成功即返回。
+/// ghfast.top 自 2025 起返回 403「Forbidden by black list」，降级为末位兜底；
+/// gh-proxy.com / ghproxy.net 实测可用，优先尝试，避免每次下载都先撞 403。
 const GH_PROXIES: [&str; 3] = [
-    "https://ghfast.top/",
     "https://gh-proxy.com/",
     "https://ghproxy.net/",
+    "https://ghfast.top/",
 ];
 
 const GOPROXY_CN: &str = "https://goproxy.cn,direct";
@@ -1229,7 +1231,7 @@ pub fn plan(request: &GoRequest) -> Result<PlanInfo> {
                         if overseas {
                             "官方 GitHub 直连"
                         } else {
-                            "官方地址 + ghfast.top/gh-proxy.com/ghproxy.net 依次尝试"
+                            "官方地址 + gh-proxy.com/ghproxy.net/ghfast.top 依次尝试"
                         }
                     ));
                     commands.push(format!(
@@ -1472,7 +1474,7 @@ mod tests {
     fn proxy_urls_domestic_puts_proxies_first() {
         let urls = proxy_urls("https://example.com/file", false);
         assert_eq!(urls.len(), 4);
-        assert!(urls[0].starts_with("https://ghfast.top/"));
+        assert!(urls[0].starts_with("https://gh-proxy.com/"));
         assert_eq!(urls[3], "https://example.com/file");
     }
 

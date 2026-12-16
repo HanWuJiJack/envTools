@@ -21,9 +21,9 @@ const BREW_INSTALL_URL: &str = "https://raw.githubusercontent.com/Homebrew/insta
 /// raw.githubusercontent.com 在国内常不可达。安装脚本本身也走公开加速代理，依次尝试。
 /// 与 fnm 下载共用同一批代理；脚本是官方原文，代理仅做透明转发。
 const GITHUB_RAW_PROXIES: [&str; 3] = [
-    "https://ghfast.top",
     "https://gh-proxy.com",
     "https://ghproxy.net",
+    "https://ghfast.top",
 ];
 
 /// 返回 Homebrew 安装脚本的候选下载地址：原始地址 + 各加速代理，按顺序尝试。
@@ -788,7 +788,7 @@ pub fn brew_plan(request: &BrewInstallRequest) -> Result<BrewPlan> {
         .unwrap_or_else(|| "/usr/local".to_string());
 
     let features = vec![
-        "安装脚本本身走国内加速代理（ghfast / gh-proxy / ghproxy 依次尝试），避免 raw.githubusercontent.com 超时"
+        "安装脚本本身走国内加速代理（gh-proxy / ghproxy / ghfast 依次尝试），避免 raw.githubusercontent.com 超时"
             .to_string(),
         format!(
             "brew / core / cask 的 git 仓库从「{}」镜像克隆，API 与 bottle 域名一并切换到该源",

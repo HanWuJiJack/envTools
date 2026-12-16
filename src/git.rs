@@ -25,9 +25,9 @@ const NPMMIRROR_API: &str = "https://registry.npmmirror.com/-/binary/git-for-win
 /// GitHub 官方 release（目录名与包名与 npmmirror 一致），走公开代理加速。
 const GITHUB_RELEASES: &str = "https://github.com/git-for-windows/git/releases/download";
 const GITHUB_PROXIES: [&str; 3] = [
-    "https://ghfast.top",
     "https://gh-proxy.com",
     "https://ghproxy.net",
+    "https://ghfast.top",
 ];
 /// 页面最多保留的版本数。
 const MAX_VERSIONS: usize = 6;
@@ -147,7 +147,7 @@ const MIRRORS: [Mirror; 2] = [
     Mirror {
         id: "official",
         label: "GitHub 官方（代理加速）",
-        description: "官方 release，经 ghfast / gh-proxy / ghproxy 依次尝试",
+        description: "官方 release，经 gh-proxy / ghproxy / ghfast 依次尝试",
         base: GITHUB_RELEASES,
         recommended: false,
     },

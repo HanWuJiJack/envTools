@@ -17,9 +17,9 @@ use std::path::PathBuf;
 
 /// GitHub 加速代理，顺序尝试；首个成功即返回。
 const GH_PROXIES: [&str; 3] = [
-    "https://ghfast.top/",
     "https://gh-proxy.com/",
     "https://ghproxy.net/",
+    "https://ghfast.top/",
 ];
 
 const SDKMAN_INSTALLER: &str = "https://get.sdkman.io";
@@ -81,7 +81,7 @@ pub const MIRRORS: [JavaMirror; 5] = [
         sdkman_bucket_url: SDKMAN_BUCKET_TUNA,
         sdkman_default_candidate_repo: "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/releases/index.json",
         sdkman_rosetta_url: "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/releases/download",
-        jabba_index: "https://ghfast.top/https://github.com/typelevel/jdk-index/raw/main/index.json",
+        jabba_index: "https://gh-proxy.com/https://github.com/typelevel/jdk-index/raw/main/index.json",
         adoptium: "https://mirrors.tuna.tsinghua.edu.cn/Adoptium",
         recommended: false,
     },
@@ -416,7 +416,7 @@ pub fn status_info() -> StatusInfo {
             MethodOption {
                 id: InstallMethod::Proxy.id(),
                 label: "国内代理加速（推荐）",
-                description: "官方脚本 + ghfast.top / gh-proxy.com / ghproxy.net 多代理依次尝试",
+                description: "官方脚本 + gh-proxy.com / ghproxy.net / ghfast.top 多代理依次尝试",
                 recommended: true,
             },
             MethodOption {
@@ -836,9 +836,17 @@ fn install_jabba(mirror: JavaMirror, method: InstallMethod, overseas: bool) -> R
             let used = utils::download_file_with_fallback(&urls, &script)?;
             utils::info(&format!("Jabba 安装脚本下载通道：{used}"));
             let script_path = script.to_string_lossy().to_string();
+            // Windows 默认执行策略（Restricted/RemoteSigned）会拒绝运行下载的 .ps1，
+            // 必须显式 Bypass，否则 JABBA 安装脚本直接被拦，表现为"安装不成功"。
             utils::run_command(
                 "powershell",
-                &["-NoProfile", "-Command", &format!("& '{script_path}'")],
+                &[
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    script_path.as_str(),
+                ],
             )?;
         }
         #[cfg(not(target_os = "windows"))]
@@ -1386,7 +1394,7 @@ mod tests {
         assert!(
             info.commands
                 .iter()
-                .any(|line| line.contains("JABBA_INDEX") && line.contains("ghfast.top"))
+                .any(|line| line.contains("JABBA_INDEX") && line.contains("gh-proxy.com"))
         );
         assert!(
             info.commands
@@ -1400,7 +1408,7 @@ mod tests {
     fn proxy_urls_domestic_puts_proxies_first() {
         let urls = proxy_urls("https://example.com/file", false);
         assert_eq!(urls.len(), 4);
-        assert!(urls[0].starts_with("https://ghfast.top/"));
+        assert!(urls[0].starts_with("https://gh-proxy.com/"));
         assert_eq!(urls[3], "https://example.com/file");
     }
 

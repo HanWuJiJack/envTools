@@ -6,7 +6,7 @@
 //! 也不会修改用户已选择的下载源。
 //!
 //! 国内环境处理：
-//! - 需要下载安装脚本的，统一走 gh 加速代理（ghfast.top / gh-proxy.com / ghproxy.net）优先、官方地址兜底；
+//! - 需要下载安装脚本的，统一走 gh 加速代理（gh-proxy.com / ghproxy.net / ghfast.top）优先、官方地址兜底；
 //! - rustup 使用清华镜像，SDKMAN! 候选索引使用清华镜像；
 //! - 全程支持 dry-run，只打印将执行的命令，不做任何改动。
 
@@ -17,9 +17,9 @@ use std::process::Command;
 
 /// GitHub 加速代理，顺序尝试；首个成功即返回。
 const GH_PROXIES: [&str; 3] = [
-    "https://ghfast.top/",
     "https://gh-proxy.com/",
     "https://ghproxy.net/",
+    "https://ghfast.top/",
 ];
 
 const FNM_INSTALLER: &str = "https://raw.githubusercontent.com/Schniz/fnm/master/install.sh";
@@ -404,11 +404,11 @@ fn steps(manager: Manager) -> Vec<UpdateStep> {
             &["self", "update"],
         )],
         Manager::Pyenv => vec![simple(
-            "# 走 gh 代理地址更新 pyenv 本体，并刷新版本定义\n$ git -C ~/.pyenv pull --ff-only https://ghfast.top/https://github.com/pyenv/pyenv.git && pyenv update".to_string(),
+            "# 走 gh 代理地址更新 pyenv 本体，并刷新版本定义\n$ git -C ~/.pyenv pull --ff-only https://gh-proxy.com/https://github.com/pyenv/pyenv.git && pyenv update".to_string(),
             "/bin/bash",
             &[
                 "-c",
-                "git -C \"$HOME/.pyenv\" pull --ff-only https://ghfast.top/https://github.com/pyenv/pyenv.git && \"$HOME/.pyenv/bin/pyenv\" update",
+                "git -C \"$HOME/.pyenv\" pull --ff-only https://gh-proxy.com/https://github.com/pyenv/pyenv.git && \"$HOME/.pyenv/bin/pyenv\" update",
             ],
         )],
         Manager::Rustup => vec![
@@ -528,7 +528,7 @@ mod tests {
     fn proxy_urls_prefer_domestic_then_official() {
         let urls = proxy_urls("https://example.com/x.sh");
         assert_eq!(urls.len(), GH_PROXIES.len() + 1);
-        assert!(urls[0].starts_with("https://ghfast.top/"));
+        assert!(urls[0].starts_with("https://gh-proxy.com/"));
         assert_eq!(urls.last().unwrap(), "https://example.com/x.sh");
     }
 

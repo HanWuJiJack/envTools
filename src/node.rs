@@ -17,12 +17,12 @@ const FNM_SCRIPT: &str = "curl -fsSL https://fnm.vercel.app/install | bash -s --
 const NVM_SCRIPT: &str =
     "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash";
 
-/// nvm 安装脚本地址：海外官方直连；国内走 ghfast 代理（raw.githubusercontent.com 常被墙）。
+/// nvm 安装脚本地址：海外官方直连；国内走 gh-proxy 代理（raw.githubusercontent.com 常被墙）。
 fn nvm_install_script(overseas: bool) -> String {
     if overseas {
         NVM_SCRIPT.to_string()
     } else {
-        "curl -o- https://ghfast.top/https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash".to_string()
+        "curl -o- https://gh-proxy.com/https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash".to_string()
     }
 }
 
@@ -32,9 +32,9 @@ const FNM_BINARY_SHA256: &str = "f046483e85c53b3278efe49a3620c8680f22efa58a8dabf
 /// GitHub Release CDN 在部分网络不可达，用公开加速代理拉取；二进制仍以官方 SHA256 校验。
 /// 代理可用性会动态变化，依次尝试，任一成功且校验通过即可。
 const FNM_BINARY_PROXIES: [&str; 3] = [
-    "https://ghfast.top",
     "https://gh-proxy.com",
     "https://ghproxy.net",
+    "https://ghfast.top",
 ];
 /// fnm 下载 Node 二进制的镜像。nodejs.org 在国内常不可达，用 npmmirror 的 Node 镜像加速；
 /// 该地址会在安装日志中明确打印，保持透明。
